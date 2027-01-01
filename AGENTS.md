@@ -13,7 +13,7 @@ text, pick a target language, translate. That is the whole scope, on purpose.
   for macOS 14 and later. Each uses its own native UI, system integration and settings.
 - [Native CI](.github/workflows/ci.yml) runs on PRs to `main`, pushes to `main` and
   manual dispatch. Check both jobs before merging. Windows builds the WPF project through
-  its test project's reference and runs xUnit. macOS builds with Xcode 26 and runs XCTest.
+  its test project's reference and runs xUnit. macOS builds with Xcode 26.3 and runs XCTest.
 - Review both implementations when changing common behavior such as prompts, language
   options or streaming. Use platform-specific verification for UI and OS integrations.
 
