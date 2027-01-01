@@ -42,12 +42,7 @@ namespace NextAITranslator.Core
                     var root = doc.RootElement;
                     if (root.ValueKind != JsonValueKind.Object)
                         throw new InvalidDataException("Gemini 傳回非預期的串流格式。");
-                    if (root.TryGetProperty("error", out var error))
-                    {
-                        var message = error.ValueKind == JsonValueKind.Object && error.TryGetProperty("message", out var detail)
-                            ? detail.ToString() : error.ToString();
-                        throw new HttpRequestException("Gemini 服務錯誤：" + message);
-                    }
+                    Sse.ThrowIfApiError(root, "Gemini 服務錯誤：");
                     if (root.TryGetProperty("promptFeedback", out var feedback) &&
                         feedback.ValueKind == JsonValueKind.Object &&
                         feedback.TryGetProperty("blockReason", out var blocked) &&

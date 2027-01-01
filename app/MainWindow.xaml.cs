@@ -153,6 +153,7 @@ namespace NextAITranslator
         {
             if (e.Key == Key.Escape)
             {
+                SaveWindowSize();
                 Hide();
                 e.Handled = true;
             }
@@ -225,12 +226,7 @@ namespace NextAITranslator
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            // Save window size so the next open restores it.
-            App.Config.WindowWidth = Width;
-            App.Config.WindowHeight = Height;
-            if (!App.Config.TrySave(out var error))
-                System.Windows.MessageBox.Show(this, "無法儲存設定：" + error,
-                    "NextAI 翻譯", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SaveWindowSize();
 
             // Closing the window just hides it; the app keeps living in the tray.
             if (!_reallyExit)
@@ -245,6 +241,15 @@ namespace NextAITranslator
         {
             CancelTranslation();
             base.OnClosed(e);
+        }
+
+        private void SaveWindowSize()
+        {
+            App.Config.WindowWidth = Width;
+            App.Config.WindowHeight = Height;
+            if (!App.Config.TrySave(out var error))
+                System.Windows.MessageBox.Show(this, "無法儲存設定：" + error,
+                    "NextAI 翻譯", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private void CopyButton_Click(object sender, RoutedEventArgs e)
