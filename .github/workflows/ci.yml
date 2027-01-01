@@ -3,6 +3,7 @@ name: Native CI
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -27,6 +28,21 @@ jobs:
         run: dotnet build tests/NextAITranslator.Tests/NextAITranslator.Tests.csproj --configuration Release
       - name: Run Windows tests
         run: dotnet test tests/NextAITranslator.Tests/NextAITranslator.Tests.csproj --configuration Release --no-build
+      - name: Publish Windows x64 executable
+        if: github.ref_type == 'tag'
+        run: |
+          dotnet publish app/NextAITranslator.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true --output dist-release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Item dist-release/NextAITranslator.exe).VersionInfo.ProductVersion.Split('+')[0]
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Windows product version $version does not match $env:GITHUB_REF_NAME."
+          }
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: windows-x64
+          path: dist-release/NextAITranslator.exe
+          if-no-files-found: error
 
   macos:
     name: macOS (SwiftUI)
@@ -42,3 +58,57 @@ jobs:
         run: swift build --package-path mac --configuration release
       - name: Run macOS tests
         run: swift test --package-path mac
+      - name: Package and validate macOS arm64 app
+        if: github.ref_type == 'tag'
+        run: |
+          mac/package-app.sh
+          app='dist-mac/NextAI 翻譯.app'
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "macOS bundle version $version does not match $GITHUB_REF_NAME."
+            exit 1
+          fi
+          test "$(lipo -archs "$app/Contents/MacOS/NextAITranslatorMac")" = arm64
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" NextAITranslator-macOS-arm64.zip
+          unzip -tq NextAITranslator-macOS-arm64.zip
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: macos-arm64
+          path: NextAITranslator-macOS-arm64.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-arm64
+          path: release
+      - name: Publish with both installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## 下載
+
+          - **Windows x64**：下載 `NextAITranslator.exe`，需要 .NET 8 Desktop Runtime。
+          - **macOS Apple Silicon**：解壓縮 `NextAITranslator-macOS-arm64.zip`，將 `NextAI 翻譯.app` 移至「應用程式」。需要 macOS 14 或更新版本。此 App 採用 ad-hoc 簽章，未經 Apple 公證。
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            'release/NextAITranslator.exe#Windows x64' \
+            'release/NextAITranslator-macOS-arm64.zip#macOS Apple Silicon' \
+            --verify-tag --latest --title "NextAI 翻譯 $GITHUB_REF_NAME" \
+            --notes-file release-notes.md --generate-notes

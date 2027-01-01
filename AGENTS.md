@@ -12,7 +12,8 @@ text, pick a target language, translate. That is the whole scope, on purpose.
 - `app/` is the Windows .NET 8 WPF app. `mac/` is the Apple Silicon SwiftUI/AppKit app
   for macOS 14 and later. Each uses its own native UI, system integration and settings.
 - [Native CI](.github/workflows/ci.yml) runs on PRs to `main`, pushes to `main` and
-  manual dispatch. Check both jobs before merging. Windows builds the WPF project through
+  manual dispatch. Stable version tags also trigger packaging and release. Check both jobs
+  before merging. Windows builds the WPF project through
   its test project's reference and runs xUnit. macOS builds with Xcode 26 and runs XCTest.
 - Review both implementations when changing common behavior such as prompts, language
   options or streaming. Use platform-specific verification for UI and OS integrations.
@@ -63,8 +64,11 @@ The exe/assembly version is **derived from git tags by MinVer** (build-time only
 `PrivateAssets=all` — not shipped in the exe). There is no `<Version>` in the `.csproj`.
 
 - Tags are `v`-prefixed (`MinVerTagPrefix=v`), e.g. `v1.0.0`. `v1.0.0` is the baseline.
-- To cut a release: `git tag vX.Y.Z` on the commit you want, then `git push origin vX.Y.Z`.
-  The next build of that commit reports `X.Y.Z`.
+- To cut a stable release, set `CFBundleShortVersionString` to `X.Y.Z` in
+  `mac/Info.plist` and increment `CFBundleVersion`. Merge the version change to `main`.
+  Tag the release commit with `git tag vX.Y.Z`, then run `git push origin vX.Y.Z`.
+- Native CI tests both apps, checks their packaged versions against the tag, and publishes
+  the Windows x64 exe and macOS arm64 app ZIP to GitHub Releases after both jobs succeed.
 - Between tags, builds get an auto-incremented pre-release (e.g. `1.0.1-alpha.0.4+<sha>`),
   so never hand-edit the version — move the tag instead.
 
