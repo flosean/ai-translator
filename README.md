@@ -2,6 +2,8 @@
 
 Windows 與 macOS 上的原生翻譯小工具。把文字貼進去、選個目標語言、按翻譯，結果就即時跑出來。以下先介紹 Windows 版，macOS 的安裝與操作請見下方專節。
 
+Windows x64 執行檔與 macOS Apple Silicon App 壓縮檔可從 [GitHub Releases](https://github.com/flosean/ai-translator/releases) 下載。
+
 本來是用 Tauri + WebView2 + React 做的，後來整個改用 .NET 8 WPF 重寫。現在沒有 Node、沒有 webview，除了 .NET 本身跟 WPF 以外幾乎不依賴別的東西。閒置時 CPU 基本上是 0，記憶體大概落在 70～110 MB。
 
 ## 能做什麼
@@ -57,8 +59,9 @@ dotnet publish app/NextAITranslator.csproj -c Release -r win-x64 --self-containe
   -p:PublishSingleFile=true -o dist-fd
 ```
 
-Windows 版本號由 MinVer 從 Git 標籤帶出。發版時在對應的提交打上 `vX.Y.Z` 標籤。
-macOS 版的套件版本在 `mac/Info.plist`。維護方式與架構說明見 [AGENTS.md](AGENTS.md)。
+Windows 版本號由 MinVer 從 Git 標籤帶出，macOS 版使用 `mac/Info.plist`。
+將 macOS 版本更新合回 `main` 後，推送對應的 `vX.Y.Z` 標籤即可觸發雙平台打包與發布。
+維護方式與架構說明見 [AGENTS.md](AGENTS.md)。
 
 ## macOS（Apple Silicon）
 
@@ -99,7 +102,7 @@ App 圖示採用低飽和淺灰底、石墨色對話框與 A／文翻譯符號�
 - Windows 可復原設定檔中的空值及不存在的供應商，儲存時以完整新檔取代舊檔；預設 Gemini 模型及舊的 `gemini-2.0-flash` 設定改用 `gemini-3.5-flash`。
 - Windows 修正串流錯誤後殘留文字、Esc 隱藏時未記住視窗大小，以及登入啟動登錄位置不存在時無法啟用的問題。
 
-`dist-mac/` 與 `.exe` 是本機打包成品，不納入 Git；從 GitHub 取得原始碼後需自行打包，或使用另外提供的成品。
+`dist-mac/` 與 `.exe` 是本機打包成品，正式版成品會上傳到 GitHub Releases。
 
 ## 授權
 
