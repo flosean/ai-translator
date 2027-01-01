@@ -196,7 +196,8 @@ namespace NextAITranslator.Storage
                 Providers["gemini"] = gemini;
             }
             if (string.IsNullOrWhiteSpace(gemini.BaseUrl)) gemini.BaseUrl = "https://generativelanguage.googleapis.com/v1beta";
-            if (string.IsNullOrWhiteSpace(gemini.Model)) gemini.Model = "gemini-2.0-flash";
+            if (string.IsNullOrWhiteSpace(gemini.Model) || gemini.Model == "gemini-2.0-flash")
+                gemini.Model = "gemini-3.5-flash";
 
             // Keep configured custom providers (OpenAI-compatible), but never select an absent entry.
             if (string.IsNullOrWhiteSpace(Provider) || !Providers.ContainsKey(Provider)) Provider = "gemini";

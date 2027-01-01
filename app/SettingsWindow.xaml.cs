@@ -270,13 +270,14 @@ namespace NextAITranslator
 
         private static void SetStartup(bool enable)
         {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(StartupRegKey, writable: true);
-            if (key == null) return;
+            using var key = enable
+                ? Microsoft.Win32.Registry.CurrentUser.CreateSubKey(StartupRegKey)
+                : Microsoft.Win32.Registry.CurrentUser.OpenSubKey(StartupRegKey, writable: true);
             if (enable)
-                key.SetValue(StartupRegName,
+                key!.SetValue(StartupRegName,
                     $"\"{System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName}\" --silently");
             else
-                key.DeleteValue(StartupRegName, throwOnMissingValue: false);
+                key?.DeleteValue(StartupRegName, throwOnMissingValue: false);
         }
 
         // ----- save / cancel -----

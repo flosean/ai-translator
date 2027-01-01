@@ -2,20 +2,29 @@
 
 This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
-## What this is
+## Repository and branch workflow
 
-**NextAI 翻譯** — a minimal, fast, native Windows translation app. Open a window, paste
+**NextAI 翻譯** — minimal native Windows and macOS translation apps. Open a window, paste
 text, pick a target language, translate. That is the whole scope, on purpose.
 
-It is a from-scratch **.NET 8 WPF** rewrite that replaced an earlier Tauri/WebView2 +
-React app (deleted). The whole project lives in `app/`. There is no Node, no webview,
-and essentially no NuGet dependencies — only the .NET BCL + WPF.
+- `main` is the long-lived branch for both apps. Branch from `main` for changes and open
+  PRs back to `main`, including platform-specific changes.
+- `app/` is the Windows .NET 8 WPF app. `mac/` is the Apple Silicon SwiftUI/AppKit app
+  for macOS 14 and later. Each uses its own native UI, system integration and settings.
+- [Native CI](.github/workflows/ci.yml) runs on PRs to `main`, pushes to `main` and
+  manual dispatch. Check both jobs before merging. Windows builds the WPF project through
+  its test project's reference and runs xUnit. macOS builds with Xcode 26 and runs XCTest.
+- Review both implementations when changing common behavior such as prompts, language
+  options or streaming. Use platform-specific verification for UI and OS integrations.
 
 ## Commands
 
 Run from the repo root:
 
-- `dotnet build app/NextAITranslator.csproj -c Debug` — build.
+- On Windows with .NET 8 SDK, build using `dotnet build app/NextAITranslator.csproj -c Debug`.
+- Run the Windows regression suite with
+  `dotnet test tests/NextAITranslator.Tests/NextAITranslator.Tests.csproj -c Release`.
+  Streaming tests send canned responses over a loopback connection with a test key.
 - `dotnet run --project app/NextAITranslator.csproj` — run (window shows). Pass
   `--silently` to start hidden in the tray.
 - Publish the delivered single-file exe (framework-dependent; needs .NET 8 Desktop
@@ -26,8 +35,27 @@ Run from the repo root:
   ```
   The deliverable is `dist-fd/NextAITranslator.exe` (~0.2 MB).
 
-There is no test project; verification is done with throwaway console harnesses against a
-local `HttpListener` serving canned SSE/JSON (see git history), then removed.
+## macOS (`mac/`)
+
+- Independent SwiftUI/AppKit app, Apple Silicon, macOS 14+, Swift 6; no third-party packages.
+  Build with Xcode 26+ for native Liquid Glass APIs; availability checks preserve macOS 14/15 support.
+- From the root, `swift build --package-path mac -c release` builds the executable,
+  `swift test --package-path mac` runs XCTest, and `mac/package-app.sh`
+  builds and ad-hoc signs `dist-mac/NextAI 翻譯.app`. Existing bundles need no Xcode to run.
+- `NextAITranslatorMacApp.swift`: named translation window, menu bar, settings, local JSON API-key storage,
+  isolated UserDefaults store, cancellable translation view model, draggable SwiftUI translation panes,
+  and `SMAppService.mainApp` login-item control. Settings reflect actual system status.
+- `GeminiService.swift`: Gemini-only networking and SSE decoding; UI callbacks are awaited
+  on the main actor. Generation checks prevent cancelled requests from updating new output.
+- `HotkeyManager.swift`: Carbon registration of Option+Command+letter, with visible errors.
+- Tests must inject an empty/test API key and a temporary UserDefaults suite. Use temporary
+  credential paths and mocked URLSession responses; never access the user's credentials or
+  paid API just to run tests.
+- macOS preferences and credentials are independent of Windows config. Its bundle version
+  is in `mac/Info.plist`; the MinVer rules below apply to Windows.
+- `dist-mac/` and Windows `.exe` files are ignored by Git. Pushing source does not ship binaries.
+- Document macOS user-facing changes in `mac/README.md` and the relevant sections of
+  the root README.
 
 ## Versioning
 
@@ -44,7 +72,7 @@ The exe/assembly version is **derived from git tags by MinVer** (build-time only
 
 - `App.xaml.cs` — startup: single-instance mutex, `--silently`, loads config, creates the
   main window + global hotkey + tray, global exception handler.
-- `MainWindow.*` — the single translate window (input / language + tone dropdowns /
+- `MainWindow.*` — the single translate window (input / language buttons + tone dropdown /
   clear / settings + model label / output / copy / translate). Streamed tokens are
   coalesced and flushed to the UI in batches (`OnDelta`/`FlushPending`). Two independent
   size systems: Ctrl+/-/0 scales the whole UI (1.0–2.0), Ctrl+wheel over the text boxes
@@ -85,6 +113,5 @@ their own `IEngine`. If you add one, also handle it in `TranslateService` and
   `KeyEventArgs`) — qualify with `System.Windows.*` when ambiguous.
 - Never bind `CornerRadius` (or other struct properties) to a mismatched resource type —
   it throws at XAML load (crash code `0xE0434352`).
-- User-visible feature changes should also be reflected in `README.md` and
-  `dist-fd/使用說明.txt` (the usage notes shipped beside the exe), both in Traditional
-  Chinese.
+- Reflect Windows user-facing changes in `README.md` and `dist-fd/使用說明.txt` (the
+  usage notes shipped beside the exe), both in Traditional Chinese.

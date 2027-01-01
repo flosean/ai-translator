@@ -1,0 +1,44 @@
+name: Native CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (.NET 8 WPF)
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Build WPF and tests
+        run: dotnet build tests/NextAITranslator.Tests/NextAITranslator.Tests.csproj --configuration Release
+      - name: Run Windows tests
+        run: dotnet test tests/NextAITranslator.Tests/NextAITranslator.Tests.csproj --configuration Release --no-build
+
+  macos:
+    name: macOS (SwiftUI)
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build SwiftUI executable
+        run: swift build --package-path mac --configuration release
+      - name: Run macOS tests
+        run: swift test --package-path mac

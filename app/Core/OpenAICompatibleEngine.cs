@@ -54,12 +54,7 @@ namespace NextAITranslator.Core
                     var root = doc.RootElement;
                     if (root.ValueKind != JsonValueKind.Object)
                         throw new InvalidDataException("翻譯服務傳回非預期的串流格式。");
-                    if (root.TryGetProperty("error", out var error))
-                    {
-                        var message = error.ValueKind == JsonValueKind.Object && error.TryGetProperty("message", out var detail)
-                            ? detail.ToString() : error.ToString();
-                        throw new HttpRequestException("翻譯服務錯誤：" + message);
-                    }
+                    Sse.ThrowIfApiError(root, "翻譯服務錯誤：");
                     if (!root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array)
                         throw new InvalidDataException("翻譯服務傳回的串流缺少 choices。");
                     if (choices.GetArrayLength() == 0) return true; // Usage-only chunk.
