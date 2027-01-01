@@ -32,9 +32,6 @@ jobs:
     name: macOS (SwiftUI)
     runs-on: macos-26
     timeout-minutes: 20
-    # Xcode 26.6's Swift compiler crashes during the release build.
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v6
         with:

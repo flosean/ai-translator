@@ -529,7 +529,8 @@ struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var hotkey = HotkeyManager.shared
     @State private var saveMessage = ""
-    @State private var loginItemStatus = SMAppService.mainApp.status
+    @State private var loginItemStatus: SMAppService.Status = .notRegistered
+    @State private var launchAtLogin = false
     @State private var loginItemError = ""
 
     var body: some View {
@@ -564,10 +565,11 @@ struct SettingsView: View {
                     if !settings.modelError.isEmpty { Text(settings.modelError).foregroundStyle(.red) }
                 }
                 Section("操作") {
-                    Toggle("登入時自動啟動", isOn: Binding(
-                        get: { loginItemStatus == .enabled || loginItemStatus == .requiresApproval },
-                        set: setLaunchAtLogin
-                    ))
+                    Toggle("登入時自動啟動", isOn: $launchAtLogin)
+                        .onChange(of: launchAtLogin) { _, enabled in
+                            guard enabled != isLoginItemEnabled else { return }
+                            setLaunchAtLogin(enabled)
+                        }
                     if loginItemStatus == .requiresApproval {
                         Text("請在系統設定的登入項目中允許 NextAI 翻譯。")
                             .font(.caption).foregroundStyle(.secondary)
@@ -631,10 +633,19 @@ struct SettingsView: View {
         }
         .frame(width: 560, height: 440)
         .modifier(TranslationWindowBackground())
-        .onAppear { loginItemStatus = SMAppService.mainApp.status }
+        .onAppear { refreshLoginItem() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            loginItemStatus = SMAppService.mainApp.status
+            refreshLoginItem()
         }
+    }
+
+    private var isLoginItemEnabled: Bool {
+        loginItemStatus == .enabled || loginItemStatus == .requiresApproval
+    }
+
+    private func refreshLoginItem() {
+        loginItemStatus = SMAppService.mainApp.status
+        launchAtLogin = isLoginItemEnabled
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
@@ -648,7 +659,7 @@ struct SettingsView: View {
         } catch {
             loginItemError = "無法變更自動啟動設定：\(error.localizedDescription)"
         }
-        loginItemStatus = SMAppService.mainApp.status
+        refreshLoginItem()
     }
 }
 
